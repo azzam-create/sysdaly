@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة بيانات الطلاب</title>
+    <style>
+        /* --- CSS: التنسيق الجمالي --- */
+        :root {
+            --primary-color: #2c3e50;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --bg-color: #f8f9fa;
+        }
+
+        body {
+
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color:rebeccapurple;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+
+        /* قسم الإدخال والبحث */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr auto;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .search-section {
+            margin-bottom: 25px;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary-color);
+        }
+
+        #searchInput {
+            width: 100%;
+            box-sizing: border-box;
+            background-color: #fff;
+        }
+
+        .add-btn {
+            padding: 12px 25px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .add-btn:hover {
+            background-color: #34495e;
+        }
+
+        /* الجدول */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f4f4f4;
+            color: var(--primary-color);
+        }
+
+        /* أزرار المواد */
+        .subject-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
+        }
+
+        .subject-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            background-color: var(--danger-color);
+            cursor: pointer;
+            font-size: 13px;
+            min-width: 100px;
+            transition: all 0.3s ease;
+        }
+
+        .subject-btn.delivered {
+            background-color: var(--success-color);
+        }
+
+        .delete-btn {
+            background: none;
+            border: 1px solid var(--danger-color);
+            color: var(--danger-color);
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .delete-btn:hover {
+            background: var(--danger-color);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+<h1>تسجيل طلاب الدالي</h1>
+    <!-- قسم الإضافة -->
+    <div class="controls-grid">
+        <input type="text" id="studentName" placeholder="اسم الطالب ">
+        <select id="studentLevel">
+            <option value="" disabled selected>اختر الفرقة الدراسية</option>
+            <option value="الفرقة الأولى">الفرقة الأولى</option>
+            <option value="الفرقة الثانية">الفرقة الثانية</option>
+            <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+            <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+        </select>
+        <button class="add-btn" onclick="addStudent()">إضافة طالب جديد</button>
+    </div>
+
+    <!-- شريط البحث -->
+    <div class="search-section">
+        <input type="text" id="searchInput" placeholder="ابحث هنا عن اسم الطالب للفلترة الفورية..." oninput="filterTable()">
+    </div>
+
+    <!-- الجدول -->
+    <table>
+        <thead>
+            <tr>
+                <th>اسم الطالب</th>
+                <th>الفرقة الدراسية</th>
+                <th>حالة المواد (5 مواد)</th>
+                <th>إجراءات</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            <!-- البيانات تظهر هنا -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // --- JavaScript: المنطق البرمجي ---
+
+    // 1. تحميل البيانات من الـ LocalStorage
+    let students = JSON.parse(localStorage.getItem('students_system_data')) || [];
+
+    // 2. دالة إضافة طالب
+    function addStudent() {
+        const nameField = document.getElementById('studentName');
+        const levelField = document.getElementById('studentLevel');
+
+        if (nameField.value.trim() === "" || levelField.value === "") {
+            alert("من فضلك أكمل البيانات المطلوبة");
+            return;
+        }
+
+        const newStudent = {
+            id: Date.now(),
+            name: nameField.value,
+            level: levelField.value,
+            // مصفوفة بـ 5 قيم كاذبة (لم يتم التسليم)
+            subjectsStatus: [false, false, false, false, false]
+        };
+
+        students.push(newStudent);
+        saveToLocalStorage();
+        renderTable(students);
+
+        // تفريغ الحقول
+        nameField.value = "";
+        levelField.selectedIndex = 0;
+    }
+
+    // 3. دالة حفظ البيانات
+    function saveToLocalStorage() {
+        localStorage.setItem('students_system_data', JSON.stringify(students));
+    }
+
+    // 4. دالة عرض الجدول
+    function renderTable(dataToDisplay) {
+        const tableBody = document.getElementById('tableBody');
+        tableBody.innerHTML = "";
+
+        dataToDisplay.forEach((student) => {
+            const row = document.createElement('tr');
+
+            // خانة الاسم والفرقة
+            row.innerHTML = `
+                <td><b>${student.name}</b></td>
+                <td>${student.level}</td>
+                <td><div class="subject-container" id="subjects-${student.id}"></div></td>
+                <td><button class="delete-btn" onclick="deleteStudent(${student.id})">حذف</button></td>
+            `;
+
+            tableBody.appendChild(row);
+
+            // إنشاء أزرار المواد داخل الخانة المخصصة
+            const btnContainer = document.getElementById(`subjects-${student.id}`);
+            student.subjectsStatus.forEach((isDone, index) => {
+                const btn = document.createElement('button');
+                btn.className = isDone ? 'subject-btn delivered' : 'subject-btn';
+                btn.innerText = isDone ? 'تم تسليم المادة' : `مادة ${index + 1}`;
+                btn.onclick = () => toggleSubject(student.id, index);
+                btnContainer.appendChild(btn);
+            });
+        });
+    }
+
+    // 5. دالة تغيير حالة المادة
+    function toggleSubject(studentId, subjectIndex) {
+        const student = students.find(s => s.id === studentId);
+        if (student) {
+            student.subjectsStatus[subjectIndex] = !student.subjectsStatus[subjectIndex];
+            saveToLocalStorage();
+            // نعيد الفلترة الحالية لكي لا يختفي البحث عند الضغط على زر
+            filterTable(); 
+        }
+    }
+
+    // 6. دالة البحث الفوري (Live Search)
+    function filterTable() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = students.filter(s => s.name.toLowerCase().includes(query));
+        renderTable(filtered);
+    }
+
+    // 7. دالة حذف طالب
+    function deleteStudent(id) {
+        if(confirm("هل أنت متأكد من حذف هذا الطالب؟")) {
+            students = students.filter(s => s.id !== id);
+            saveToLocalStorage();
+            filterTable();
+        }
+    }
+
+    // تشغيل العرض الأولي عند فتح الصفحة
+    renderTable(students);
+</script>
+
+</body>
+</html>
